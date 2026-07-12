@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/ExchangeAggregator.Benchmarks/ExchangeAggregator.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/ExchangeAggregator.Aggregator/ExchangeAggregator.Aggregator.csproj" />
+    <Project Path="src/ExchangeAggregator.Common/ExchangeAggregator.Common.csproj" />
+    <Project Path="src/ExchangeAggregator.Simulator/ExchangeAggregator.Simulator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ExchangeAggregator.Tests/ExchangeAggregator.Tests.csproj" />
+  </Folder>
+</Solution>

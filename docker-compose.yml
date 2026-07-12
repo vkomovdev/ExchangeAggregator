@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: exchange_aggregator
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  simulator-bybit:
+    build:
+      context: .
+      dockerfile: src/ExchangeAggregator.Simulator/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:5501
+      Simulator__Profile: Bybit
+      Simulator__RatePerSecond: "250"
+    ports:
+      - "5501:5501"
+
+  simulator-binance:
+    build:
+      context: .
+      dockerfile: src/ExchangeAggregator.Simulator/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:5502
+      Simulator__Profile: Binance
+      Simulator__RatePerSecond: "250"
+    ports:
+      - "5502:5502"
+
+  simulator-polygon:
+    build:
+      context: .
+      dockerfile: src/ExchangeAggregator.Simulator/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:5503
+      Simulator__Profile: Polygon
+      Simulator__RatePerSecond: "250"
+    ports:
+      - "5503:5503"
+
+  aggregator:
+    build:
+      context: .
+      dockerfile: src/ExchangeAggregator.Aggregator/Dockerfile
+    # Must exceed Aggregator:ShutdownDrainTimeoutSeconds (+5s buffer) in
+    # appsettings.json, or Docker SIGKILLs the process before the in-process
+    # graceful drain (HostOptions.ShutdownTimeout) gets a chance to finish.
+    stop_grace_period: 30s
+    environment:
+      ASPNETCORE_URLS: http://+:5280
+      Aggregator__PostgresConnectionString: "Host=postgres;Port=5432;Database=exchange_aggregator;Username=postgres;Password=postgres"
+      Aggregator__Exchanges__0__Name: Bybit
+      Aggregator__Exchanges__0__Uri: ws://simulator-bybit:5501/stream
+      Aggregator__Exchanges__1__Name: Binance
+      Aggregator__Exchanges__1__Uri: ws://simulator-binance:5502/stream
+      Aggregator__Exchanges__2__Name: Polygon
+      Aggregator__Exchanges__2__Uri: ws://simulator-polygon:5503/stream
+    ports:
+      - "5280:5280"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      simulator-bybit:
+        condition: service_started
+      simulator-binance:
+        condition: service_started
+      simulator-polygon:
+        condition: service_started
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: frontend/dashboard/Dockerfile
+    ports:
+      - "8090:80"
+    depends_on:
+      - aggregator
+
+volumes:
+  pgdata:
